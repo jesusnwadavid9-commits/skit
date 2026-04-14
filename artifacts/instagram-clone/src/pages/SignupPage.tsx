@@ -28,7 +28,16 @@ export default function SignupPage() {
       await signup(email, password, username.toLowerCase(), displayName);
       setLocation("/");
     } catch (err: unknown) {
-      setError((err as Error).message || "Failed to create account");
+      const code = (err as { code?: string }).code;
+      if (code === "auth/email-already-in-use") {
+        setError("This email is already registered. Please log in instead.");
+      } else if (code === "auth/weak-password") {
+        setError("Password must be at least 6 characters.");
+      } else if (code === "auth/invalid-email") {
+        setError("Please enter a valid email address.");
+      } else {
+        setError((err as Error).message || "Failed to create account");
+      }
     } finally {
       setLoading(false);
     }
