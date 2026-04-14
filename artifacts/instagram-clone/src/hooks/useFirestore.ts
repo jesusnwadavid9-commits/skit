@@ -82,17 +82,27 @@ export interface Conversation {
 export function usePosts(constraints: QueryConstraint[] = []) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const q = query(collection(db, "posts"), ...constraints);
-    const unsub = onSnapshot(q, (snap) => {
-      setPosts(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Post)));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setPosts(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Post)));
+        setLoading(false);
+        setError(null);
+      },
+      (err) => {
+        console.error("usePosts error:", err);
+        setError(err.code === "permission-denied" ? "permission-denied" : err.message);
+        setLoading(false);
+      }
+    );
     return unsub;
   }, []);
 
-  return { posts, loading };
+  return { posts, loading, error };
 }
 
 export function usePost(postId: string) {
@@ -101,10 +111,17 @@ export function usePost(postId: string) {
 
   useEffect(() => {
     if (!postId) return;
-    const unsub = onSnapshot(doc(db, "posts", postId), (snap) => {
-      if (snap.exists()) setPost({ id: snap.id, ...snap.data() } as Post);
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      doc(db, "posts", postId),
+      (snap) => {
+        if (snap.exists()) setPost({ id: snap.id, ...snap.data() } as Post);
+        setLoading(false);
+      },
+      (err) => {
+        console.error("usePost error:", err);
+        setLoading(false);
+      }
+    );
     return unsub;
   }, [postId]);
 
@@ -121,10 +138,17 @@ export function useComments(postId: string) {
       collection(db, "posts", postId, "comments"),
       orderBy("createdAt", "asc")
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setComments(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Comment)));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setComments(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Comment)));
+        setLoading(false);
+      },
+      (err) => {
+        console.error("useComments error:", err);
+        setLoading(false);
+      }
+    );
     return unsub;
   }, [postId]);
 
@@ -147,10 +171,17 @@ export function useStories(followingIds: string[]) {
       where("expiresAt", ">", now),
       orderBy("expiresAt", "asc")
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setStories(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Story)));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setStories(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Story)));
+        setLoading(false);
+      },
+      (err) => {
+        console.error("useStories error:", err);
+        setLoading(false);
+      }
+    );
     return unsub;
   }, [followingIds.join(",")]);
 
@@ -168,10 +199,17 @@ export function useConversations(uid: string) {
       where("participants", "array-contains", uid),
       orderBy("lastMessageAt", "desc")
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setConversations(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Conversation)));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setConversations(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Conversation)));
+        setLoading(false);
+      },
+      (err) => {
+        console.error("useConversations error:", err);
+        setLoading(false);
+      }
+    );
     return unsub;
   }, [uid]);
 
@@ -189,10 +227,17 @@ export function useMessages(conversationId: string) {
       orderBy("createdAt", "asc"),
       limit(100)
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setMessages(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Message)));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setMessages(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Message)));
+        setLoading(false);
+      },
+      (err) => {
+        console.error("useMessages error:", err);
+        setLoading(false);
+      }
+    );
     return unsub;
   }, [conversationId]);
 

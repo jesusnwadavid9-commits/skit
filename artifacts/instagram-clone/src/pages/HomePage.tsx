@@ -254,10 +254,27 @@ function PostCard({ post }: { post: ReturnType<typeof usePosts>["posts"][0] }) {
 }
 
 export default function HomePage() {
-  const { posts, loading } = usePosts([orderBy("createdAt", "desc"), limit(20)]);
+  const { posts, loading, error } = usePosts([orderBy("createdAt", "desc"), limit(20)]);
 
   return (
     <div className="max-w-lg mx-auto">
+      {error === "permission-denied" && (
+        <div className="mx-4 mt-4 p-4 rounded-xl border border-yellow-400 bg-yellow-50 dark:bg-yellow-950 text-yellow-800 dark:text-yellow-200 text-sm">
+          <p className="font-semibold mb-1">Firebase rules not configured</p>
+          <p>
+            Your Firebase Security Rules are blocking access. Go to your{" "}
+            <a
+              href="https://console.firebase.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-medium"
+            >
+              Firebase Console
+            </a>{" "}
+            → Firestore Database → Rules, and set them to allow reads/writes for authenticated users.
+          </p>
+        </div>
+      )}
       <StoriesBar />
       <div>
         {loading ? (
@@ -271,7 +288,7 @@ export default function HomePage() {
               <Skeleton className="h-4 w-24" />
             </div>
           ))
-        ) : posts.length === 0 ? (
+        ) : posts.length === 0 && !error ? (
           <div className="text-center py-16 text-muted-foreground">
             <p className="text-lg font-semibold">No posts yet</p>
             <p className="text-sm mt-1">Follow people or create a post to get started</p>
